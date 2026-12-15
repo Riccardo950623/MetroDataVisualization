@@ -1,0 +1,129 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metro tipografiche</title>
+<style>
+  :root{
+    --bg:#000; --fg:#fff; --dim:#8a8a8a; --hair:#2a2a2a;
+    --num:"Neue Haas Grotesk Text Pro","Neue Haas Grotesk Display Pro","Helvetica Neue",Helvetica,Arial,sans-serif;
+    color-scheme: dark;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:var(--num);overflow:hidden;}
+  body{display:flex;flex-direction:column;}
+  main{
+    flex:1 1 auto; min-height:0; display:grid;
+    grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr;
+  }
+  a.tile{
+    position:relative; display:flex; flex-direction:column; justify-content:flex-start;
+    padding:16px 10px 0; background:#000; color:var(--fg); text-decoration:none;
+    border-top:1px solid var(--hair); border-left:1px solid var(--hair);
+    overflow:hidden; min-height:0; min-width:0;
+  }
+  a.tile:nth-child(1), a.tile:nth-child(2){ border-top:none; }
+  a.tile:nth-child(1), a.tile:nth-child(3){ border-left:none; }
+  a.tile::before{
+    content:''; position:absolute; inset:0; background:rgba(255,255,255,0);
+    transition:background .35s ease; pointer-events:none;
+  }
+  a.tile:hover::before, a.tile:focus-visible::before{ background:rgba(255,255,255,.04); }
+  @media (max-width:640px){
+    main{ grid-template-columns:1fr; grid-template-rows:repeat(4,1fr); }
+    a.tile{ border-left:none !important; }
+    a.tile:nth-child(3){ border-top:1px solid var(--hair); }
+  }
+  .city{
+    font-weight:800; letter-spacing:-0.06em; line-height:.92; white-space:nowrap;
+    margin:0; position:relative; z-index:1;
+    color:rgba(255,255,255,.4); transition:color .2s ease;
+  }
+  a.tile:hover .city, a.tile:focus-visible .city{ color:#fff; }
+  .marker{
+    position:absolute; left:50%; top:50%; height:100%; aspect-ratio:1/1;
+    transform:translate(-50%,-50%); border-radius:50%;
+    border:1px solid rgba(255,255,255,.22); background:transparent;
+    opacity:0; transition:opacity .35s ease, border-color .2s ease;
+    pointer-events:none; z-index:0;
+  }
+  a.tile:hover .marker, a.tile:focus-visible .marker{ opacity:1; border-color:rgba(255,255,255,.85); }
+  .hubtitle{
+    flex:0 0 auto; padding:10px 10px 0; width:100%;
+    display:flex; align-items:baseline; justify-content:space-between; gap:18px;
+    font-weight:800; letter-spacing:-0.06em; line-height:.92; white-space:nowrap;
+    margin:0; color:rgba(255,255,255,.4);
+  }
+  .hubtitle .titletext{ overflow:hidden; text-overflow:ellipsis; }
+  nav.hubnav{
+    flex:0 0 auto; display:flex; gap:12px; align-items:baseline;
+    font-size:11px; font-weight:600; letter-spacing:.04em; text-transform:uppercase;
+  }
+  nav.hubnav a{ color:rgba(255,255,255,.35); text-decoration:none; transition:color .15s ease; }
+  nav.hubnav a:hover, nav.hubnav a:focus-visible{ color:#fff; }
+</style>
+</head>
+<body>
+<div class="hubtitle">
+  <span class="titletext">Underground Frequency Atlas</span>
+  <nav class="hubnav">
+    <a href="https://claude.ai/artifact/SqquFJjgRamS688HVhyj99" target="_blank" rel="noopener">confronto stazioni</a>
+    <a href="https://claude.ai/artifact/BNd4EMjUcfU1kfJNBvkSdZ" target="_blank" rel="noopener">come si legge</a>
+  </nav>
+</div>
+<main id="main">
+  <a class="tile" href="https://claude.ai/artifact/TxHYXR2LYXEh3zrPu53iyR" target="_blank" rel="noopener">
+    <div class="city">Berlino</div>
+    <div class="marker"></div>
+  </a>
+  <a class="tile" href="https://claude.ai/artifact/T8yYBSXLgZgQWzoYE13zwK" target="_blank" rel="noopener">
+    <div class="city">Milano</div>
+    <div class="marker"></div>
+  </a>
+  <a class="tile" href="https://claude.ai/artifact/9A9KG6s6nQBfhdHipib1xt" target="_blank" rel="noopener">
+    <div class="city">Vienna</div>
+    <div class="marker"></div>
+  </a>
+  <a class="tile" id="tileBcn" href="https://claude.ai/artifact/YMcn7b5pTo1WArkTfCfe3p" target="_blank" rel="noopener">
+    <div class="city">Barcellona</div>
+    <div class="marker"></div>
+  </a>
+</main>
+<script>
+(()=>{
+  'use strict';
+  var REF = 'Barcellona'; // la parola più larga: la dimensione di riferimento per TUTTE le città
+  var REF_SIZE = 200; // px di riferimento per la misura (scala linearmente, letter-spacing è in em)
+  var MARGIN = 10; // px per lato
+
+  var measurer = document.createElement('span');
+  measurer.style.cssText = 'position:fixed; left:-99999px; top:0; white-space:nowrap; visibility:hidden;'
+    + 'font-family:' + getComputedStyle(document.body).fontFamily + ';'
+    + 'font-weight:800; letter-spacing:-0.06em; font-size:' + REF_SIZE + 'px;';
+  measurer.textContent = REF;
+  document.body.appendChild(measurer);
+
+  var quadrant = document.getElementById('tileBcn');
+
+  function apply(){
+    var measuredWidth = measurer.getBoundingClientRect().width;
+    var quadrantWidth = quadrant.getBoundingClientRect().width; // larghezza del quadrante, non della finestra
+    var targetWidth = quadrantWidth - MARGIN * 2;
+    var fontSize = REF_SIZE * (targetWidth / measuredWidth);
+    document.documentElement.style.setProperty('--city-size', fontSize.toFixed(2) + 'px');
+  }
+  apply();
+  var t;
+  window.addEventListener('resize', function(){ clearTimeout(t); t = setTimeout(apply, 80); });
+})();
+</script>
+<style>
+  .city{ font-size: var(--city-size, 15vw); }
+  .hubtitle{ font-size: calc(var(--city-size, 15vw) / 2); }
+</style>
+</body>
+</html>
+
+</body></html>
