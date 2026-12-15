@@ -1,0 +1,211 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Come si legge il dato</title>
+<style>
+  :root{ --bg:#000; --fg:#fff; --dim:#8a8a8a; --hair:#2a2a2a; --num:"Neue Haas Grotesk Text Pro","Neue Haas Grotesk Display Pro","Helvetica Neue",Helvetica,Arial,sans-serif; color-scheme:dark; }
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; margin:0; background:var(--bg); color:var(--fg); overflow:hidden; font-family:var(--num); }
+  body{ display:flex; flex-direction:column; }
+
+  #title{
+    flex:0 0 auto; padding:14px 18px 0; width:100%;
+    display:flex; align-items:baseline; justify-content:space-between; gap:18px;
+    font-weight:800; letter-spacing:-0.04em; font-size:15px; color:rgba(255,255,255,.45);
+  }
+  nav.sitenav{
+    flex:0 0 auto; display:flex; gap:12px; align-items:baseline;
+    font-size:11px; font-weight:600; letter-spacing:.04em; text-transform:uppercase;
+  }
+  nav.sitenav a{ color:rgba(255,255,255,.35); text-decoration:none; transition:color .15s ease; }
+  nav.sitenav a:hover, nav.sitenav a:focus-visible{ color:#fff; }
+  nav.sitenav .current{ color:rgba(255,255,255,.75); pointer-events:none; }
+
+  #stage{ flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:34px; padding:10px 24px 24px; }
+
+  #diagram{ width:100%; max-width:920px; }
+  .axislabel{ font-family:var(--num); font-size:11px; fill:var(--dim); }
+  .wlabel{ font-family:var(--num); font-weight:700; font-size:11px; fill:#fff; letter-spacing:.02em; }
+  .tick{ transition:stroke .2s ease, opacity .2s ease; }
+  .nowflag{ fill:#fff; }
+  .nowflagtext{ font-family:var(--num); font-weight:800; font-size:12px; fill:#000; letter-spacing:.01em; }
+  .nowtri{ fill:#fff; }
+  .nowgroup{ animation:nowpulse 1.6s ease-in-out infinite; }
+  @keyframes nowpulse{ 0%,100%{ opacity:1; } 50%{ opacity:.72; } }
+
+  #arrowrow{ display:flex; align-items:center; gap:18px; }
+  #arrow{ width:1px; height:46px; background:var(--hair); }
+
+  #result{ display:flex; align-items:center; justify-content:center; }
+  .circle{
+    border-radius:50%; border:1px solid rgba(255,255,255,.35); background:transparent;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+    transition:width .5s cubic-bezier(.3,.6,.2,1), height .5s cubic-bezier(.3,.6,.2,1);
+  }
+  .circle .count{ color:var(--dim); font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:-0.01em; line-height:1; font-size:26px; }
+  .circle .name{ font-weight:700; letter-spacing:-0.01em; font-size:11px; }
+  .circle .city{ color:var(--dim); font-size:9px; text-transform:uppercase; letter-spacing:.06em; }
+
+  #caption{ max-width:640px; text-align:center; font-size:13px; line-height:1.55; color:rgba(255,255,255,.72); }
+  #caption b{ color:#fff; font-weight:700; }
+
+  #credit{ flex:0 0 auto; padding:7px 16px; font-size:11px; color:var(--dim); border-top:1px solid var(--hair); text-align:center; }
+</style>
+</head>
+<body>
+
+<div id="title">
+  <span>Come si legge il dato</span>
+  <nav class="sitenav">
+    <a href="index.html" rel="noopener">atlas</a>
+    <a href="compare.html" rel="noopener">confronto</a>
+    <span class="current">come si legge</span>
+  </nav>
+</div>
+
+<div id="stage">
+  <svg id="diagram" viewBox="0 0 920 122" preserveAspectRatio="xMidYMid meet"></svg>
+
+  <div id="arrowrow"><div id="arrow"></div></div>
+
+  <div id="result">
+    <div class="circle" id="circle">
+      <span class="count" id="count">0</span>
+      <span class="name">name station</span>
+      <span class="city">Berlino</span>
+    </div>
+  </div>
+
+  <div id="caption">Ogni trattino è una partenza <b>reale</b>, presa dall'orario ufficiale. Il cerchio conta solo i treni caduti nell'ultima ora da "adesso" — una finestra che scorre minuto per minuto, non un totale fisso.</div>
+</div>
+
+<div id="credit">dato reale · Alexanderplatz, Berlino · martedì 3/11/2026, giorno feriale tipo · schema esplicativo, animazione accelerata</div>
+
+<script>
+(()=>{
+'use strict';
+// stesso dato reale usato nella mappa di Berlino e nel confronto stazioni: minuto del giorno
+// di ogni partenza reale registrata ad Alexanderplatz (orario ufficiale VBB)
+const MINS=[0, 0, 3, 5, 7, 8, 9, 10, 13, 15, 17, 18, 19, 20, 23, 25, 27, 28, 29, 30, 33, 35, 37, 38, 39, 40, 43, 45, 47, 48, 49, 50, 53, 57, 58, 59, 63, 69, 245, 247, 248, 250, 255, 257, 258, 258, 260, 265, 267, 268, 268, 269, 270, 275, 277, 278, 278, 279, 280, 285, 287, 288, 288, 289, 290, 295, 297, 298, 298, 299, 300, 305, 307, 308, 308, 309, 310, 315, 317, 318, 318, 319, 320, 323, 325, 327, 328, 328, 329, 330, 333, 335, 337, 338, 338, 338, 339, 340, 342, 343, 344, 345, 346, 348, 348, 348, 349, 350, 351, 353, 353, 353, 355, 355, 358, 358, 358, 358, 360, 360, 360, 360, 363, 363, 363, 365, 365, 368, 368, 368, 368, 369, 370, 373, 373, 373, 373, 374, 375, 378, 378, 378, 378, 379, 380, 383, 383, 383, 383, 383, 385, 388, 388, 388, 388, 388, 390, 393, 393, 393, 393, 393, 395, 397, 398, 398, 398, 398, 400, 402, 402, 403, 403, 403, 405, 407, 407, 408, 408, 408, 410, 411, 412, 413, 413, 413, 415, 416, 416, 418, 418, 418, 420, 421, 421, 422, 423, 423, 425, 425, 426, 426, 428, 428, 430, 430, 430, 430, 433, 433, 434, 434, 435, 435, 438, 438, 438, 438, 439, 440, 442, 442, 443, 443, 444, 444, 446, 446, 448, 448, 449, 449, 450, 450, 453, 453, 453, 454, 454, 454, 458, 458, 458, 458, 458, 458, 462, 462, 463, 463, 463, 463, 466, 466, 467, 468, 468, 468, 470, 470, 472, 472, 473, 473, 474, 474, 477, 477, 478, 478, 478, 478, 482, 482, 482, 482, 483, 483, 486, 486, 486, 487, 488, 488, 490, 490, 491, 492, 493, 493, 494, 494, 496, 497, 498, 498, 498, 498, 500, 502, 502, 502, 503, 503, 505, 506, 506, 507, 508, 508, 510, 510, 510, 512, 513, 513, 514, 514, 514, 517, 518, 518, 518, 518, 519, 522, 522, 522, 523, 523, 524, 526, 526, 527, 528, 528, 528, 530, 530, 532, 533, 533, 533, 534, 534, 537, 538, 538, 538, 538, 538, 542, 542, 542, 543, 543, 543, 546, 546, 547, 548, 548, 548, 550, 550, 552, 553, 553, 553, 554, 554, 557, 558, 558, 558, 558, 558, 562, 562, 562, 563, 563, 563, 566, 566, 567, 568, 568, 568, 570, 570, 572, 573, 573, 573, 574, 574, 577, 578, 578, 578, 578, 578, 582, 582, 583, 583, 583, 583, 586, 587, 588, 588, 588, 588, 590, 592, 593, 593, 593, 593, 595, 597, 598, 598, 598, 598, 600, 602, 603, 603, 603, 603, 605, 607, 608, 608, 608, 608, 610, 612, 613, 613, 613, 613, 615, 617, 618, 618, 618, 618, 620, 622, 623, 623, 623, 623, 625, 627, 628, 628, 628, 628, 630, 632, 633, 633, 633, 633, 635, 637, 638, 638, 638, 638, 640, 642, 643, 643, 643, 643, 645, 647, 648, 648, 648, 648, 650, 652, 653, 653, 653, 653, 655, 657, 658, 658, 658, 658, 660, 662, 663, 663, 663, 663, 665, 667, 668, 668, 668, 668, 670, 672, 673, 673, 673, 673, 675, 677, 678, 678, 678, 678, 680, 682, 683, 683, 683, 683, 685, 687, 688, 688, 688, 688, 690, 692, 693, 693, 693, 693, 695, 697, 698, 698, 698, 698, 700, 702, 703, 703, 703, 703, 705, 707, 708, 708, 708, 708, 710, 712, 713, 713, 713, 713, 715, 717, 718, 718, 718, 718, 720, 720, 722, 723, 723, 723, 723, 725, 727, 728, 728, 728, 728, 730, 732, 733, 733, 733, 733, 735, 737, 738, 738, 738, 738, 740, 742, 743, 743, 743, 743, 745, 747, 748, 748, 748, 748, 750, 752, 753, 753, 753, 753, 755, 757, 758, 758, 758, 758, 760, 762, 763, 763, 763, 763, 765, 767, 768, 768, 768, 768, 770, 772, 773, 773, 773, 773, 775, 777, 778, 778, 778, 778, 780, 782, 783, 783, 783, 783, 785, 787, 788, 788, 788, 788, 790, 792, 793, 793, 793, 793, 795, 797, 798, 798, 798, 798, 800, 802, 803, 803, 803, 803, 805, 807, 808, 808, 808, 808, 810, 812, 813, 813, 813, 813, 815, 817, 818, 818, 818, 818, 820, 822, 823, 823, 823, 823, 825, 827, 828, 828, 828, 828, 830, 832, 833, 833, 833, 833, 835, 837, 838, 838, 838, 838, 840, 842, 843, 843, 843, 843, 845, 847, 848, 848, 848, 848, 850, 852, 853, 853, 853, 853, 855, 857, 858, 858, 858, 858, 860, 862, 863, 863, 863, 863, 865, 867, 868, 868, 868, 868, 870, 872, 873, 873, 873, 873, 875, 877, 878, 878, 878, 878, 880, 882, 882, 883, 883, 883, 885, 886, 886, 888, 888, 888, 890, 890, 891, 893, 893, 893, 894, 894, 895, 898, 898, 898, 898, 898, 900, 902, 902, 903, 903, 903, 905, 906, 906, 908, 908, 908, 909, 910, 910, 913, 913, 913, 914, 914, 914, 918, 918, 918, 918, 918, 919, 922, 922, 923, 923, 923, 923, 926, 926, 928, 928, 928, 928, 930, 930, 933, 933, 933, 933, 934, 934, 937, 938, 938, 938, 938, 938, 942, 942, 942, 942, 943, 943, 946, 946, 947, 947, 948, 948, 950, 950, 951, 952, 953, 953, 954, 954, 956, 956, 958, 958, 958, 958, 961, 961, 962, 962, 963, 963, 965, 966, 966, 966, 968, 968, 970, 970, 970, 970, 973, 973, 974, 974, 975, 975, 978, 978, 978, 978, 979, 980, 982, 982, 983, 983, 984, 984, 986, 986, 988, 988, 989, 989, 990, 990, 993, 993, 993, 994, 994, 994, 998, 998, 998, 998, 998, 998, 1002, 1002, 1003, 1003, 1003, 1003, 1006, 1006, 1007, 1008, 1008, 1008, 1010, 1010, 1012, 1012, 1013, 1013, 1014, 1014, 1017, 1017, 1018, 1018, 1018, 1018, 1021, 1022, 1022, 1022, 1023, 1023, 1026, 1026, 1026, 1026, 1028, 1028, 1030, 1030, 1031, 1031, 1033, 1033, 1034, 1034, 1035, 1036, 1038, 1038, 1038, 1038, 1040, 1040, 1042, 1042, 1043, 1043, 1045, 1045, 1046, 1046, 1048, 1048, 1049, 1050, 1050, 1050, 1053, 1053, 1054, 1054, 1054, 1054, 1058, 1058, 1058, 1058, 1059, 1059, 1062, 1062, 1063, 1063, 1063, 1064, 1066, 1066, 1068, 1068, 1068, 1068, 1070, 1070, 1073, 1073, 1073, 1073, 1074, 1074, 1077, 1078, 1078, 1078, 1078, 1078, 1082, 1082, 1082, 1082, 1083, 1083, 1086, 1086, 1087, 1087, 1088, 1088, 1090, 1090, 1092, 1092, 1093, 1093, 1094, 1094, 1096, 1097, 1098, 1098, 1098, 1098, 1101, 1102, 1102, 1102, 1103, 1103, 1106, 1106, 1106, 1107, 1108, 1108, 1110, 1110, 1110, 1112, 1113, 1113, 1114, 1114, 1115, 1117, 1118, 1118, 1118, 1118, 1120, 1122, 1122, 1122, 1123, 1123, 1124, 1126, 1126, 1127, 1128, 1128, 1129, 1130, 1130, 1132, 1133, 1133, 1134, 1134, 1134, 1137, 1138, 1138, 1138, 1138, 1138, 1142, 1142, 1142, 1143, 1143, 1143, 1146, 1146, 1147, 1148, 1148, 1148, 1150, 1150, 1152, 1153, 1153, 1153, 1154, 1154, 1157, 1158, 1158, 1158, 1158, 1158, 1162, 1162, 1163, 1163, 1163, 1163, 1166, 1167, 1168, 1168, 1168, 1168, 1170, 1172, 1173, 1173, 1173, 1173, 1175, 1177, 1178, 1178, 1178, 1178, 1180, 1182, 1183, 1183, 1183, 1183, 1185, 1187, 1188, 1188, 1188, 1188, 1190, 1192, 1193, 1193, 1193, 1193, 1195, 1197, 1198, 1198, 1198, 1198, 1200, 1202, 1203, 1203, 1203, 1203, 1205, 1207, 1208, 1208, 1208, 1208, 1210, 1212, 1213, 1213, 1213, 1213, 1215, 1217, 1218, 1218, 1218, 1218, 1220, 1222, 1223, 1223, 1223, 1223, 1225, 1227, 1228, 1228, 1228, 1228, 1230, 1232, 1233, 1233, 1233, 1233, 1235, 1237, 1238, 1238, 1238, 1238, 1240, 1242, 1243, 1243, 1243, 1243, 1245, 1247, 1248, 1248, 1248, 1248, 1250, 1252, 1253, 1253, 1253, 1253, 1255, 1257, 1258, 1258, 1258, 1258, 1260, 1262, 1263, 1263, 1263, 1263, 1265, 1267, 1268, 1268, 1268, 1268, 1270, 1272, 1273, 1273, 1273, 1275, 1277, 1278, 1278, 1278, 1278, 1280, 1282, 1283, 1283, 1283, 1285, 1287, 1288, 1288, 1288, 1288, 1290, 1293, 1293, 1293, 1295, 1297, 1298, 1298, 1298, 1300, 1300, 1303, 1303, 1305, 1305, 1308, 1308, 1309, 1310, 1310, 1313, 1313, 1315, 1317, 1318, 1318, 1319, 1320, 1320, 1325, 1327, 1328, 1328, 1329, 1330, 1335, 1337, 1338, 1339, 1340, 1341, 1345, 1347, 1348, 1349, 1350, 1353, 1355, 1357, 1358, 1359, 1360, 1363, 1365, 1367, 1368, 1369, 1370, 1373, 1375, 1377, 1378, 1379, 1380, 1383, 1385, 1387, 1388, 1389, 1390, 1393, 1395, 1397, 1398, 1399, 1400, 1403, 1405, 1407, 1408, 1409, 1410, 1413, 1415, 1417, 1418, 1419, 1420, 1423, 1425, 1427, 1428, 1429, 1430, 1433, 1435, 1437, 1438, 1439];
+
+const SVGNS='http://www.w3.org/2000/svg';
+const svg=document.getElementById('diagram');
+const VB_W=920, VB_H=122;
+const AXIS_Y=70;
+const RANGE_START=8, RANGE_END=135; // minuti mostrati sull'asse (0=00:00)
+const xOf = m => 20 + (m-RANGE_START)/(RANGE_END-RANGE_START) * (VB_W-40);
+
+function fmt(m){
+  const hh=String(Math.floor(m/60)%24).padStart(2,'0');
+  const mm=String(m%60).padStart(2,'0');
+  return hh+':'+mm;
+}
+
+// asse
+const axis=document.createElementNS(SVGNS,'line');
+axis.setAttribute('x1',xOf(RANGE_START)); axis.setAttribute('x2',xOf(RANGE_END));
+axis.setAttribute('y1',AXIS_Y); axis.setAttribute('y2',AXIS_Y);
+axis.setAttribute('stroke','rgba(255,255,255,.22)'); axis.setAttribute('stroke-width','1');
+svg.appendChild(axis);
+
+// banda finestra (60')
+const band=document.createElementNS(SVGNS,'rect');
+band.setAttribute('y', AXIS_Y-26); band.setAttribute('height', 52);
+band.setAttribute('fill','rgba(255,255,255,.055)');
+svg.appendChild(band);
+
+const wlabel=document.createElementNS(SVGNS,'text');
+wlabel.setAttribute('class','wlabel'); wlabel.setAttribute('text-anchor','middle');
+wlabel.setAttribute('y', AXIS_Y-32);
+wlabel.textContent="60'";
+svg.appendChild(wlabel);
+
+// linea "adesso" + bandierina evidenziata (etichetta ben visibile sopra la linea)
+const FLAG_Y=5, FLAG_H=19, TIP_Y=FLAG_Y+FLAG_H+7;
+const nowGroup=document.createElementNS(SVGNS,'g');
+nowGroup.setAttribute('class','nowgroup');
+svg.appendChild(nowGroup);
+
+const nowline=document.createElementNS(SVGNS,'line');
+nowline.setAttribute('y1',TIP_Y); nowline.setAttribute('y2',AXIS_Y+30);
+nowline.setAttribute('stroke','#fff'); nowline.setAttribute('stroke-width','2.4');
+nowGroup.appendChild(nowline);
+
+const nowTri=document.createElementNS(SVGNS,'path');
+nowTri.setAttribute('class','nowtri');
+nowGroup.appendChild(nowTri);
+
+const nowFlag=document.createElementNS(SVGNS,'rect');
+nowFlag.setAttribute('class','nowflag');
+nowFlag.setAttribute('y', FLAG_Y); nowFlag.setAttribute('height', FLAG_H);
+nowFlag.setAttribute('rx', FLAG_H/2);
+nowGroup.appendChild(nowFlag);
+
+const nowlabel=document.createElementNS(SVGNS,'text');
+nowlabel.setAttribute('class','nowflagtext'); nowlabel.setAttribute('text-anchor','middle');
+nowlabel.setAttribute('y', FLAG_Y+FLAG_H/2+4);
+nowGroup.appendChild(nowlabel);
+
+// tick per ogni partenza reale nel range mostrato
+const visibleMins = MINS.filter(m => m>=RANGE_START && m<=RANGE_END);
+const ticks = visibleMins.map(m=>{
+  const t=document.createElementNS(SVGNS,'line');
+  t.setAttribute('class','tick');
+  t.setAttribute('x1',xOf(m)); t.setAttribute('x2',xOf(m));
+  t.setAttribute('y1',AXIS_Y-14); t.setAttribute('y2',AXIS_Y+14);
+  t.setAttribute('stroke-width','1.4');
+  svg.appendChild(t);
+  return {m, el:t};
+});
+
+const circleEl=document.getElementById('circle');
+const countEl=document.getElementById('count');
+const MIN_D=70, MAX_D=190, MAXCOUNT=34;
+function diameterFor(c){ return MIN_D + (MAX_D-MIN_D)*Math.min(1, Math.sqrt(c/MAXCOUNT)); }
+
+function render(now){
+  band.setAttribute('x', xOf(now-59));
+  band.setAttribute('width', xOf(now)-xOf(now-59));
+  wlabel.setAttribute('x', (xOf(now-59)+xOf(now))/2);
+  const nx=xOf(now);
+  nowline.setAttribute('x1',nx); nowline.setAttribute('x2',nx);
+  nowlabel.setAttribute('x',nx);
+  nowlabel.textContent='ADESSO · '+fmt(now);
+  const tw=nowlabel.getBBox().width, fw=tw+22;
+  nowFlag.setAttribute('x', nx-fw/2); nowFlag.setAttribute('width', fw);
+  nowTri.setAttribute('d', `M ${nx-6} ${FLAG_Y+FLAG_H-1} L ${nx+6} ${FLAG_Y+FLAG_H-1} L ${nx} ${TIP_Y} Z`);
+
+  let count=0;
+  for(const t of ticks){
+    const inWin = t.m>=now-59 && t.m<=now;
+    if(inWin) count++;
+    t.el.setAttribute('stroke', inWin ? '#fff' : 'rgba(255,255,255,.22)');
+    t.el.setAttribute('opacity', t.m<=now ? '1' : '.3');
+  }
+  countEl.textContent=count;
+  const d=diameterFor(count);
+  circleEl.style.width=d.toFixed(1)+'px';
+  circleEl.style.height=d.toFixed(1)+'px';
+  const fs=Math.max(15, d*0.17);
+  countEl.style.fontSize=fs.toFixed(0)+'px';
+}
+
+// animazione: "adesso" scorre avanti e indietro tra due estremi, per mostrare la finestra
+// che segue il minuto corrente (demo accelerata, non l'orologio reale della mappa)
+let now=70, dir=1;
+render(now);
+setInterval(()=>{
+  now += dir;
+  if(now>=118){ dir=-1; }
+  if(now<=72){ dir=1; }
+  render(now);
+}, 160);
+})();
+</script>
+</body>
+</html>
+
+</body></html>
